@@ -630,8 +630,9 @@ async def simulate_command_execution(command_id: str) -> None:
     plot = store.plots[command["plot_id"]]
     recompute_plot_state(plot)
     store.append_history(plot)
-    await broadcast("plot_update", store.build_plot_payload(plot.plot_id))
-    await broadcast("summary_update", store.summary())
+    if store.ws_clients:
+        await broadcast("plot_update", store.build_plot_payload(plot.plot_id))
+        await broadcast("summary_update", store.summary())
 
 
 async def simulation_loop() -> None:
@@ -643,8 +644,10 @@ async def simulation_loop() -> None:
             store.append_history(plot)
             sync_devices_from_plot(plot)
             await maybe_emit_alarm(plot)
-            await broadcast("plot_update", store.build_plot_payload(plot.plot_id))
-        await broadcast("summary_update", store.summary())
+            if store.ws_clients:
+                await broadcast("plot_update", store.build_plot_payload(plot.plot_id))
+        if store.ws_clients:
+            await broadcast("summary_update", store.summary())
 
 
 def evolve_plot(plot: PlotState) -> None:
